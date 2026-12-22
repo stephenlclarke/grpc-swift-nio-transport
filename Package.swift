@@ -35,15 +35,15 @@ let products: [Product] = [
 let dependencies: [Package.Dependency] = [
   .package(
     url: "https://github.com/grpc/grpc-swift-2.git",
-    from: "2.3.0"
+    from: "2.4.0"
   ),
   .package(
     url: "https://github.com/apple/swift-nio.git",
-    from: "2.96.0"
+    from: "2.104.0"
   ),
   .package(
     url: "https://github.com/apple/swift-nio-http2.git",
-    from: "1.42.0"
+    from: "1.46.0"
   ),
   .package(
     url: "https://github.com/apple/swift-nio-transport-services.git",
@@ -71,7 +71,7 @@ let dependencies: [Package.Dependency] = [
 
 // This adds some build settings which allow us to map "@available(gRPCSwiftNIOTransport 2.x, *)" to
 // the appropriate OS platforms.
-let nextMinorVersion = 10
+let nextMinorVersion = 13
 let availabilitySettings: [SwiftSetting] = (0 ... nextMinorVersion).map { minor in
   let name = "gRPCSwiftNIOTransport"
   let version = "2.\(minor)"
@@ -136,6 +136,10 @@ let targets: [Target] = [
       .product(name: "X509", package: "swift-certificates"),
       .product(name: "SwiftASN1", package: "swift-asn1"),
       .product(name: "NIOCertificateReloading", package: "swift-nio-extras"),
+    ],
+    cSettings: [
+      // Required for `struct ucred` and `SO_PEERCRED`.
+      .define("_GNU_SOURCE", .when(platforms: [.linux]))
     ],
     swiftSettings: defaultSwiftSettings
   ),
