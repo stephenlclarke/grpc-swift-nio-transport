@@ -225,7 +225,7 @@ nonisolated extension Grpc_Testing_PayloadConfig: SwiftProtobuf.Message, SwiftPr
         var hadOneofValue = false
         if let current = self.payload {
           hadOneofValue = true
-          if case .bytebufParams(let m) = current {v = m}
+          if case .bytebufParams(let m) = current {v = m; self.payload = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -238,7 +238,7 @@ nonisolated extension Grpc_Testing_PayloadConfig: SwiftProtobuf.Message, SwiftPr
         var hadOneofValue = false
         if let current = self.payload {
           hadOneofValue = true
-          if case .simpleParams(let m) = current {v = m}
+          if case .simpleParams(let m) = current {v = m; self.payload = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -251,7 +251,7 @@ nonisolated extension Grpc_Testing_PayloadConfig: SwiftProtobuf.Message, SwiftPr
         var hadOneofValue = false
         if let current = self.payload {
           hadOneofValue = true
-          if case .complexParams(let m) = current {v = m}
+          if case .complexParams(let m) = current {v = m; self.payload = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {

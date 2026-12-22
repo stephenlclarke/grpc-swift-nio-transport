@@ -1016,7 +1016,7 @@ nonisolated extension Grpc_Testing_LoadParams: SwiftProtobuf.Message, SwiftProto
         var hadOneofValue = false
         if let current = self.load {
           hadOneofValue = true
-          if case .closedLoop(let m) = current {v = m}
+          if case .closedLoop(let m) = current {v = m; self.load = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1029,7 +1029,7 @@ nonisolated extension Grpc_Testing_LoadParams: SwiftProtobuf.Message, SwiftProto
         var hadOneofValue = false
         if let current = self.load {
           hadOneofValue = true
-          if case .poisson(let m) = current {v = m}
+          if case .poisson(let m) = current {v = m; self.load = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1445,7 +1445,7 @@ nonisolated extension Grpc_Testing_ClientArgs: SwiftProtobuf.Message, SwiftProto
         var hadOneofValue = false
         if let current = self.argtype {
           hadOneofValue = true
-          if case .setup(let m) = current {v = m}
+          if case .setup(let m) = current {v = m; self.argtype = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1458,7 +1458,7 @@ nonisolated extension Grpc_Testing_ClientArgs: SwiftProtobuf.Message, SwiftProto
         var hadOneofValue = false
         if let current = self.argtype {
           hadOneofValue = true
-          if case .mark(let m) = current {v = m}
+          if case .mark(let m) = current {v = m; self.argtype = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1601,7 +1601,7 @@ nonisolated extension Grpc_Testing_ServerArgs: SwiftProtobuf.Message, SwiftProto
         var hadOneofValue = false
         if let current = self.argtype {
           hadOneofValue = true
-          if case .setup(let m) = current {v = m}
+          if case .setup(let m) = current {v = m; self.argtype = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1614,7 +1614,7 @@ nonisolated extension Grpc_Testing_ServerArgs: SwiftProtobuf.Message, SwiftProto
         var hadOneofValue = false
         if let current = self.argtype {
           hadOneofValue = true
-          if case .mark(let m) = current {v = m}
+          if case .mark(let m) = current {v = m; self.argtype = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {

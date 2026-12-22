@@ -201,7 +201,7 @@ nonisolated extension Grpc_Core_Metric: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .histogram(let m) = current {v = m}
+          if case .histogram(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
