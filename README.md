@@ -4,7 +4,6 @@
 <p>
   <img align="left" hspace="20" src="assets/grpc-swift-nio-transport-icon.png" width="147" alt="gRPC Swift NIO Transport icon: bidirectional network endpoints overlapping the standard three-row container service panel" />
   <a href="https://github.com/stephenlclarke/grpc-swift-nio-transport/actions/workflows/main.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/stephenlclarke/grpc-swift-nio-transport/actions/workflows/main.yml/badge.svg?branch=main" /></a>
-  <a href="https://github.com/stephenlclarke/grpc-swift-nio-transport/actions/workflows/soundness.yml?query=branch%3Amain"><img alt="Soundness" src="https://github.com/stephenlclarke/grpc-swift-nio-transport/actions/workflows/soundness.yml/badge.svg?branch=main" /></a>
   <img alt="Repo Visitors" src="https://visitor-badge.laobi.icu/badge?page_id=stephenlclarke.grpc-swift-nio-transport" />
 </p>
 <br clear="left" />

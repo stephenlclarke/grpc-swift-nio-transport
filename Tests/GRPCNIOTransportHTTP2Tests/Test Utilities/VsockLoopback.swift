@@ -20,6 +20,14 @@ import FoundationEssentials
 import Foundation
 #endif
 
+#if os(Linux)
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#endif
+#endif
+
 /// Whether a vsock connection can actually be established locally.
 ///
 /// The vsock address family existing is enough to bind a listener, but connecting to
@@ -29,7 +37,23 @@ import Foundation
 /// former.
 func vsockLoopbackAvailable() -> Bool {
   #if os(Linux)
-  return FileManager.default.fileExists(atPath: "/sys/module/vsock_loopback")
+  guard FileManager.default.fileExists(atPath: "/sys/module/vsock_loopback") else {
+    return false
+  }
+
+  // Containers can see the host module while seccomp denies AF_VSOCK.
+  #if canImport(Glibc)
+  let socketType = CInt(SOCK_STREAM.rawValue)
+  #else
+  let socketType = SOCK_STREAM
+  #endif
+  let descriptor = socket(AF_VSOCK, socketType, 0)
+  if descriptor == -1 {
+    // Let the real RPC surface unexpected failures such as descriptor exhaustion.
+    return errno != EPERM && errno != EACCES && errno != EAFNOSUPPORT
+  }
+  _ = close(descriptor)
+  return true
   #else
   return false
   #endif
