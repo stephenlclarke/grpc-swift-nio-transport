@@ -1,19 +1,62 @@
 name: Main
 
 permissions:
+  actions: read
   contents: read
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-  schedule:
-    - cron: "0 8,20 * * *"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  previous:
+    name: Check successful PR matrix
+    runs-on: ubuntu-24.04
+    outputs:
+      verified: ${{ steps.match.outputs.verified }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Require the same owner, merge parents and tree
+        if: github.event_name == 'push' && github.repository == 'stephenlclarke/grpc-swift-nio-transport'
+        id: match
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r tree base head extra < <(git show -s --format='%T %P' HEAD)
+          [[ -n "$head" && -z "$extra" && "$base" == "${{ github.event.before }}" ]] || exit 0
+          api="repos/$GITHUB_REPOSITORY"
+          previous=$(gh api "$api/actions/workflows/pull_request.yml/runs?event=pull_request&head_sha=$head&per_page=1" \
+            --jq '.workflow_runs[0]') || exit 0
+          run=$(jq -er --arg repo "$GITHUB_REPOSITORY" --arg owner "$GITHUB_REPOSITORY_OWNER" --arg head "$head" '
+            select(.head_sha==$head and .head_repository.full_name==$repo and .actor.login==$owner and
+            .triggering_actor.login==$owner and .path==".github/workflows/pull_request.yml" and
+            .status=="completed" and .conclusion=="success") | .id' <<<"$previous") || exit 0
+          artifacts=$(gh api "$api/actions/runs/$run/artifacts?per_page=100") || exit 0
+          tested=$(jq -er --arg prefix "matrix-$tree-" '
+            [.artifacts[] | select(.expired==false and (.name|startswith($prefix))) | .name | ltrimstr($prefix)]
+            | select(length==1) | .[0]' <<<"$artifacts") || exit 0
+          [[ "$tested" =~ ^[a-f0-9]{40}$ ]] || exit 0
+          commit=$(gh api "$api/git/commits/$tested") || exit 0
+          jq -e --arg tree "$tree" --arg base "$base" --arg head "$head" '
+            .tree.sha==$tree and [.parents[].sha]==[$base,$head]' <<<"$commit" >/dev/null || exit 0
+          echo "Reused [PR matrix]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run) for $tree." >> "$GITHUB_STEP_SUMMARY"
+          echo "verified=true" >> "$GITHUB_OUTPUT"
+
   unit-tests:
+    needs: previous
+    if: needs.previous.outputs.verified != 'true'
     name: Unit Tests
-    uses: apple/swift-nio/.github/workflows/unit_tests.yml@main
+    uses: apple/swift-nio/.github/workflows/unit_tests.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
     with:
       linux_5_9_enabled: false
       linux_5_10_enabled: false
@@ -24,6 +67,8 @@ jobs:
       linux_nightly_main_arguments_override: "--explicit-target-dependency-import-check error -Xswiftc -warnings-as-errors -Xswiftc -require-explicit-availability"
 
   construct-integration-tests-matrix:
+    needs: previous
+    if: needs.previous.outputs.verified != 'true'
     name: Construct integration matrix
     runs-on: ubuntu-latest
     outputs:
@@ -34,7 +79,11 @@ jobs:
         with:
           persist-credentials: false
       - id: generate-matrix
-        run: echo "integration-tests-matrix=$(curl -s https://raw.githubusercontent.com/apple/swift-nio/main/scripts/generate_matrix.sh | bash)" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          matrix=$(curl -fsSL https://raw.githubusercontent.com/apple/swift-nio/f033a1d0689152221d207c59d6be15ba88f18d9d/scripts/generate_matrix.sh | bash)
+          jq -e . <<<"$matrix" >/dev/null
+          echo "integration-tests-matrix=$matrix" >> "$GITHUB_OUTPUT"
         env:
           MATRIX_LINUX_COMMAND: ./dev/integration_tests.sh
           MATRIX_LINUX_5_9_ENABLED: false
@@ -43,17 +92,21 @@ jobs:
   integration-tests:
     name: Integration Tests
     needs: construct-integration-tests-matrix
-    uses: apple/swift-nio/.github/workflows/swift_test_matrix.yml@main
+    uses: apple/swift-nio/.github/workflows/swift_test_matrix.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
     with:
       name: "Integration Tests"
       matrix_string: '${{ needs.construct-integration-tests-matrix.outputs.integration-tests-matrix }}'
 
   static-sdk:
+    needs: previous
+    if: needs.previous.outputs.verified != 'true'
     name: Static SDK
-    uses: apple/swift-nio/.github/workflows/static_sdk.yml@main
+    uses: apple/swift-nio/.github/workflows/static_sdk.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
 
   release-builds:
+    needs: previous
+    if: needs.previous.outputs.verified != 'true'
     name: Release builds
-    uses: apple/swift-nio/.github/workflows/release_builds.yml@main
+    uses: apple/swift-nio/.github/workflows/release_builds.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
     with:
       linux_5_10_enabled: false
